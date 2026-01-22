@@ -1,5 +1,6 @@
-from langchain_text_splitters import MarkdownTextSplitter
 from langchain_core.messages import SystemMessage, HumanMessage
+from langchain_text_splitters import MarkdownTextSplitter
+from langchain_core.documents import Document
 from langchain_ollama import ChatOllama
 from typing import List, Dict
 
@@ -22,16 +23,18 @@ def enrich_text(text: str) -> str:
         ),
         HumanMessage(
             content=(
-                "Summarize the core topic and list key concepts in bullet points. "
-                "Generate in the Chinese Simplified. Do NOT rewrite the original text.\n\n"
+                "Summarize the core topic into 10 short key words. "
+                "Generate in the Chinese Simplified, split by comma. "
+                "Only provide the keywords without any additional explanation. "
+                "Do NOT rewrite the original text.\n\n"
                 f"{text}"
             )
         )
     ]
     response_content = str(model.invoke(messages).content)
-    return f"{response_content}\n\nOriginal Text:\n{text}"
+    return f"{response_content}\n\nOriginal Text:\n\n{text}"
 
-def split_text(text: str, metadata: Dict[str, str]) -> List[str]:
+def split_text(text: str, metadata: Dict[str, str]) -> List[Document]:
     docs = splitter.create_documents(
         texts=[text],
         metadatas=[metadata],

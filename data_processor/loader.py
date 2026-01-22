@@ -17,7 +17,7 @@ def calculate_file_hash(file_path: str) -> str:
     sha1.update(file_data)
     return sha1.hexdigest()
 
-def get_mismatch_files(file_list: List[str]) -> Tuple[List[str], List[str]]:
+def get_mismatch_files(file_list: List[str], folder_path: str) -> Tuple[List[str], List[str]]:
     cursor = conn.execute('SELECT filepath, hash FROM data')
     recorded_files = {row[0]:row[1] for row in cursor.fetchall()}
     cursor.close()
@@ -28,7 +28,7 @@ def get_mismatch_files(file_list: List[str]) -> Tuple[List[str], List[str]]:
     mismatch_files = file_set - recorded_set
 
     for filepath in file_list:
-        filehash = calculate_file_hash(filepath)
+        filehash = calculate_file_hash(os.path.join(folder_path, filepath))
         if recorded_files.get(filepath) != filehash:
             mismatch_files.add(filepath)
 
@@ -38,7 +38,9 @@ def get_filelist(folder_path: str) -> List[str]:
     files = []
     for root, _, filenames in os.walk(folder_path):
         for name in filenames:
-            files.append(os.path.join(root, name))
+            full_path = os.path.join(root, name)
+            relative_path = os.path.relpath(full_path, folder_path)
+            files.append(relative_path)
     return files
 
 def uniform_file(file_path: str, folder_path: str) -> str:
