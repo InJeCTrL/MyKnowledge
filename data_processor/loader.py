@@ -1,38 +1,45 @@
+from storage import embedding_store
+from typing import List, Tuple, Set
 from markitdown import MarkItDown
-from typing import List, Tuple
-import sqlite3
 import hashlib
 import os
 
-conn = sqlite3.connect('knowledge-metadata.db')
-conn.execute('CREATE TABLE IF NOT EXISTS data (id INTEGER PRIMARY KEY, filepath TEXT unique, hash TEXT)')
-conn.commit()
-
 markdownifier = MarkItDown()
 
-def calculate_file_hash(file_path: str) -> str:
-    with open(file_path, 'rb') as f:
+def calculate_file_hash(fullpath: str) -> str:
+    with open(fullpath, 'rb') as f:
         file_data = f.read()
     sha1 = hashlib.sha1()
     sha1.update(file_data)
     return sha1.hexdigest()
 
-def get_mismatch_files(file_list: List[str], folder_path: str) -> Tuple[List[str], List[str]]:
-    cursor = conn.execute('SELECT filepath, hash FROM data')
-    recorded_files = {row[0]:row[1] for row in cursor.fetchall()}
-    cursor.close()
+def get_mismatch_files(relative_path_list: List[str], folder_path: str) -> Tuple[Set[str], Set[str], Set[str], Set[str]]:
+    all_chunks = embedding_store.get()
 
-    file_set = set(file_list)
-    recorded_set = set(recorded_files.keys())
+    all_paths = set()
+    path_hash_map = {}
+    for metadata in all_chunks['metadatas']:
+        metadata_path = metadata.get('path', '')
+        metadata_hash = metadata.get('hash', '')
+        metadata_all_done = metadata.get('all_done', False)
+        all_paths.add(metadata_path)
+        if not metadata_all_done:
+            continue
+        path_hash_map[metadata_path] = metadata_hash
 
-    mismatch_files = file_set - recorded_set
+    raw_path_set = set(relative_path_list)
+    recorded_set = set(path_hash_map.keys())
+    removed_files = recorded_set - raw_path_set
+    incomplete_files = all_paths - recorded_set
+    new_files = raw_path_set - recorded_set
+    changed_files = set()
 
-    for filepath in file_list:
+    for filepath in recorded_set & raw_path_set:
         filehash = calculate_file_hash(os.path.join(folder_path, filepath))
-        if recorded_files.get(filepath) != filehash:
-            mismatch_files.add(filepath)
+        if path_hash_map[filepath] != filehash:
+            changed_files.add(filepath)
 
-    return (list(mismatch_files), recorded_set - file_set)
+    return (new_files, removed_files, incomplete_files, changed_files)
 
 def get_filelist(folder_path: str) -> List[str]:
     files = []

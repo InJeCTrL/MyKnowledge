@@ -2,5 +2,6 @@
 __pycache__
 
 data/raw
-vectordb
+env.env
+*-vectordb
 *.db

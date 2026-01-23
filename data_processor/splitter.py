@@ -3,13 +3,14 @@ from langchain_text_splitters import MarkdownTextSplitter
 from langchain_core.documents import Document
 from langchain_ollama import ChatOllama
 from typing import List, Dict
+import os
 
-chunk_size=800
-chunk_overlap=120
+chunk_size = int(os.getenv('MYKNOW_CHUNK_SIZE', 2000))
+chunk_overlap = int(os.getenv('MYKNOW_CHUNK_OVERLAP', 200))
 
-enrich_model = 'deepseek-r1:8b'
+enrich_model_name = os.getenv('MYKNOW_ENRICH_MODEL', 'deepseek-r1:8b')
 
-model = ChatOllama(model=enrich_model, reasoning=False, disable_streaming=True)
+enrich_model = ChatOllama(model=enrich_model_name, reasoning=False, disable_streaming=True)
 
 splitter = MarkdownTextSplitter(
     chunk_size=chunk_size,
@@ -31,7 +32,7 @@ def enrich_text(text: str) -> str:
             )
         )
     ]
-    response_content = str(model.invoke(messages).content)
+    response_content = str(enrich_model.invoke(messages).content)
     return f"{response_content}\n\nOriginal Text:\n\n{text}"
 
 def split_text(text: str, metadata: Dict[str, str]) -> List[Document]:
@@ -40,3 +41,9 @@ def split_text(text: str, metadata: Dict[str, str]) -> List[Document]:
         metadatas=[metadata],
     )
     return docs
+
+def create_document(page_content: str, metadata: Dict[str, str]) -> Document:
+    return Document(
+        page_content=page_content,
+        metadata=metadata
+    )
