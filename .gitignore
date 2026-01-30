@@ -1,7 +1,5 @@
 .DS_Store
 __pycache__
 
-data/raw
 env.env
-*-vectordb
 *.db

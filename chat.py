@@ -32,6 +32,8 @@ def chat() -> None:
         relevant_docs = retriever.invoke(user_input)
         docs_context = "\n\n".join([doc.page_content for doc in relevant_docs])
         
+        print(f"[Retrieved {len(relevant_docs)} chunks]")
+        
         if docs_context:
             content=(
                 f"Context:\n{docs_context}\n\n"
